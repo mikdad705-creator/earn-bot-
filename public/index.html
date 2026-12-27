@@ -1,0 +1,52 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b2b1d;--card:#134231;--text:#effff5;--dim:#a6d3bb;--gold:#8dffb5;--mint:#2ecc71;--on:#06210f}:root[data-theme=light]{--bg:#effaf3;--card:#fff;--text:#0b2b1d;--dim:#456b57;--gold:#0b7a3b;--mint:#1fa95c}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--text);font-family:'Readex Pro',system-ui,sans-serif;padding:20px 16px 100px;text-align:center}
+.coin{width:220px;height:220px;margin:16px auto;border-radius:50%;border:10px double var(--gold);display:grid;place-content:center}
+.coin b{font-size:3rem}button.coin{display:grid;place-content:center;padding:0;background:radial-gradient(circle,#a8ffc8,#2ecc71);border:10px double #0b7a3b;color:#06210f;transition:transform .1s}.coin small{color:#06210f}#theme{width:auto;margin:0;padding:8px 14px;float:left}button.coin:active{transform:scale(.94)}h1{font-size:3rem;color:var(--gold)}p,small{color:var(--dim)}
+button{font:600 1rem 'Readex Pro',sans-serif;border:0;border-radius:14px;padding:15px;width:100%;margin-top:12px;background:var(--mint);color:var(--on)}
+button:disabled{opacity:.5}.row{background:var(--card);border-radius:16px;padding:16px;margin-top:12px;text-align:right;overflow-wrap:anywhere}
+section{display:none}section.on{display:block}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--card)}
+nav button{margin:0;background:none;color:var(--dim)}nav button.on{background:var(--bg);color:var(--gold)}
+#connect{display:flex;justify-content:center;margin-top:16px}
+</style></head><body>
+<button id="theme"></button>
+<section id="home" class="on"><h1 id="pts">0</h1><p>نقطة</p><button id="watch" class="coin" aria-label="شاهد إعلاناً"><b>TON</b><small>اضغط لمشاهدة إعلان</small></button><div class="row">رصيدك القابل للسحب: <b id="bal">0</b> TON</div>
+<p>تربح <span id="rw"></span> نقطة لكل إعلان. شاهدت اليوم <span id="today">0</span></p></section>
+<section id="tasks"><h2>المهام</h2><div class="row">اشترك في قناتنا <b id="ch"></b><br><small>المكافأة <span id="chr"></span> نقطة</small>
+<button id="open">افتح القناة</button><button id="check">تحقق واستلم</button></div></section>
+<section id="friends"><h2>دعوة الأصدقاء</h2><p>تربح <span id="rp"></span> نقطة عن كل صديق يشاهد 5 إعلانات</p><div class="row">معرفك: <b id="uid"></b><br>عدد المدعوين: <b id="refs">0</b></div><button id="share">ادعُ صديقاً</button></section>
+<section id="wallet"><h2>المحفظة</h2><div id="connect"></div><p id="addr"></p><button id="withdraw">اسحب رصيدك</button><p id="min"></p><div id="hist"></div></section>
+<nav><button data-t="home" class="on">الرئيسية</button><button data-t="tasks">المهام</button><button data-t="friends">الأصدقاء</button><button data-t="wallet">المحفظة</button></nav>
+<script>
+const tg=Telegram.WebApp;tg.ready();tg.expand();
+const $=i=>document.getElementById(i);let S={},ad;
+async function api(path,body){const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'x-init-data':tg.initData,'content-type':'application/json'},body:body&&JSON.stringify(body)});
+const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'افتح التطبيق من داخل تلجرام');S=d;draw();return d}
+const fmt=n=>+n.toFixed(6);
+function draw(){$('bal').textContent=fmt(S.balance);$('pts').textContent=S.points;$('rw').textContent=S.reward;$('today').textContent=S.today;
+$('ch').textContent=S.channel;$('chr').textContent=S.channelReward;$('check').disabled=S.joined;$('check').textContent=S.joined?'تم الاستلام':'تحقق واستلم';
+$('uid').textContent=S.id;$('refs').textContent=S.refs;$('rp').textContent=S.refPoints;$('addr').textContent=S.wallet?'المحفظة المربوطة: '+S.wallet:'لم تربط محفظة بعد';
+$('min').textContent='الحد الأدنى للسحب '+S.min+' TON';
+$('hist').replaceChildren(...S.history.map(h=>{const d=document.createElement('div');d.className='row';d.textContent=fmt(h.amount)+' TON، '+(h.status==='paid'?'تم التحويل':'قيد المراجعة');return d}))}
+function theme(t){document.documentElement.dataset.theme=t;$('theme').textContent=t==='light'?'وضع ليلي':'وضع نهاري';try{localStorage.setItem('theme',t)}catch{}}
+let saved;try{saved=localStorage.getItem('theme')}catch{}theme(saved||tg.colorScheme||'dark');
+$('theme').onclick=()=>theme(document.documentElement.dataset.theme==='light'?'dark':'light');
+const fail=e=>tg.showAlert(e.message);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('section,nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on')});
+$('watch').onclick=async()=>{$('watch').disabled=true;
+try{ad=ad||Adsgram.init({blockId:S.block});await ad.show();await new Promise(r=>setTimeout(r,2000));await api('me')}
+catch(e){tg.showAlert('لا يوجد إعلان متاح الآن أو لم تكمل المشاهدة')}$('watch').disabled=false};
+$('share').onclick=()=>tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(S.link));
+$('open').onclick=()=>tg.openTelegramLink('https://t.me/'+S.channel.replace('@',''));
+$('check').onclick=()=>api('task',{}).catch(fail);
+$('withdraw').onclick=()=>api('withdraw',{}).then(()=>tg.showAlert('تم إرسال طلب السحب')).catch(fail);
+api('me').then(()=>{const tc=new TON_CONNECT_UI.TonConnectUI({manifestUrl:location.origin+'/tonconnect-manifest.json',buttonRootId:'connect'});
+tc.onStatusChange(w=>api('wallet',{address:w?.account.address||''}).catch(fail))}).catch(fail);
+</script></body></html>
