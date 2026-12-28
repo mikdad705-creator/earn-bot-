@@ -1,3 +1,1 @@
-{"name":"earn-bot","type":"module","engines":{"node":">=24"},
-"scripts":{"start":"node --env-file-if-exists=.env server.js"},
-"dependencies":{"express":"4.21.2"}}
+{"name":"sonata","scripts":{"start":"node --env-file=.env server.js"},"dependencies":{"@ton/core":"^0.60.0","buffer":"^6.0.3","express":"^4.21.0"}}
